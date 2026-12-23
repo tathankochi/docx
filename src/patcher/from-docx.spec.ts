@@ -2113,6 +2113,32 @@ describe("from-docx", () => {
                 );
             });
 
+            it("should put a paragraph that restarts its list, and the ones after it, in a list of their own", async () => {
+                const read = await patchTemplate(
+                    { body: placeholder("list"), numbering: TEMPLATE_NUMBERING },
+                    {
+                        numbering: STEPS,
+                        patches: {
+                            list: {
+                                type: PatchType.DOCUMENT,
+                                children: [
+                                    new Paragraph({ text: "First", numbering: { reference: "steps", level: 0 } }),
+                                    new Paragraph({ text: "First again", numbering: { reference: "steps", level: 0, restart: true } }),
+                                    new Paragraph({ text: "Second", numbering: { reference: "steps", level: 0 } }),
+                                ],
+                            },
+                        },
+                    },
+                );
+
+                expect(numIdsIn(await read("word/document.xml"))).to.deep.equal(["3", "4", "4"]);
+                const numbering = await read("word/numbering.xml");
+                expect(listsIn(numbering)).to.include.members(["abstractNum 2", "num 3 of 2", "num 4 of 2"]);
+                expect(numbering).to.contain(
+                    '<w:num w:numId="4"><w:abstractNumId w:val="2"/><w:lvlOverride w:ilvl="0"><w:startOverride w:val="1"/>',
+                );
+            });
+
             it("should put the paragraphs in a list they give the definition of, with no numbering option", async () => {
                 const ownList = { reference: "own-list", levels: [{ level: 0, format: LevelFormat.UPPER_ROMAN, text: "%1." }] };
                 const read = await patchTemplate(
@@ -2354,6 +2380,24 @@ describe("from-docx", () => {
                         },
                     ),
                 ).rejects.toThrowError(`A paragraph uses the numbering "my-list-2", which isn't in the numbering option`);
+            });
+
+            it("should name the list of a paragraph that restarts it, when it isn't in the numbering option", async () => {
+                await expect(
+                    patchTemplate(
+                        { body: placeholder("list") },
+                        {
+                            patches: {
+                                list: {
+                                    type: PatchType.DOCUMENT,
+                                    children: [
+                                        new Paragraph({ text: "First", numbering: { reference: "steps", level: 0, restart: true } }),
+                                    ],
+                                },
+                            },
+                        },
+                    ),
+                ).rejects.toThrowError(`A paragraph uses the numbering "steps", which isn't in the numbering option`);
             });
         });
 

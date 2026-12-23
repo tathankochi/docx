@@ -6,7 +6,7 @@
 
 import { Formatter } from "@export/formatter";
 import type { ConcreteNumbering, Numbering } from "@file/numbering";
-import { BULLET_LIST_REFERENCE } from "@file/numbering/list-key";
+import { BULLET_LIST_REFERENCE, listKey } from "@file/numbering/list-key";
 import type { IContext, XmlComponent } from "@file/xml-components";
 import { uniqueId } from "@util/convenience-functions";
 import { pathIn, relationshipsPathOf, relativeTarget, resolveTarget } from "@util/package-paths";
@@ -105,10 +105,11 @@ export const patchNumbering = (
         // Compared as XML has them, as the placeholder was written without the characters XML can't have
         const placeholder = escapeAttribute(numId);
         const list = numbering.ConcreteNumbering.find(
-            ({ reference, instance }) => placeholder === escapeAttribute(`{${reference}-${instance}}`),
+            ({ reference, instance, restartedListId }) =>
+                placeholder === escapeAttribute(`{${listKey(reference, instance, restartedListId)}}`),
         );
         if (!list) {
-            const reference = numId.slice(1, -1).replace(/-\d+$/, "");
+            const reference = numId.slice(1, -1).replace(/-(restart )?\d+$/, "");
             throw new Error(
                 `A paragraph uses the numbering "${reference}", which isn't in the numbering option. Add it there with its levels, as in a Document`,
             );
