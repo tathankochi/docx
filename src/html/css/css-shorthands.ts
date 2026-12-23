@@ -125,12 +125,13 @@ const background = (value: string): readonly PropertyValue[] => {
 const DECORATION_LINES: ReadonlySet<string> = new Set(["underline", "overline", "line-through", "blink", "none"]);
 const DECORATION_STYLES: ReadonlySet<string> = new Set(["solid", "double", "dotted", "dashed", "wavy"]);
 
-/** The line, style and colour of a `text-decoration`, such as `underline wavy red`, in any order */
+/** The line, style and colour of a `text-decoration`, such as `underline wavy red 2px`, in any order */
 const textDecoration = (value: string): readonly PropertyValue[] => {
     const words = wordsOf(value);
     const lines = words.filter((word) => DECORATION_LINES.has(word.toLowerCase()));
     const style = words.find((word) => DECORATION_STYLES.has(word.toLowerCase()));
-    const color = words.find((word) => !DECORATION_LINES.has(word.toLowerCase()) && !DECORATION_STYLES.has(word.toLowerCase()));
+    // Word's lines have no thickness of their own, so it is left out
+    const color = words.find((word) => parseColor(word));
     return [
         ["text-decoration-line", lines.length === 0 ? "none" : lines.join(" ")],
         ["text-decoration-style", style ?? "solid"],

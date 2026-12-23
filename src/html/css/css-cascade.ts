@@ -270,15 +270,32 @@ export const createCascade = (
         const customProperties = customPropertiesOf(custom, inherited);
 
         const values = new Map<string, readonly string[]>();
-        for (const { declaration } of candidates) {
+        // The properties given `revert`, whose value is a browser's own, or `revert-layer`, whose value is that of the
+        // origins before, each with the most important origin whose values it still takes
+        const reverted = new Map<string, number>();
+        for (const { declaration, origin } of candidates) {
             const value = declaration.property.startsWith("--")
                 ? undefined
                 : substituteVariables(declaration.value, (name) => customProperties.get(name));
             for (const [property, longhandValue] of (value === undefined ? undefined : expandShorthand(declaration.property, value)) ??
                 []) {
-                // eslint-disable-next-line functional/immutable-data
-                values.set(property, [...(values.get(property) ?? []), longhandValue]);
+                if (origin > (reverted.get(property) ?? Origin.Inline)) {
+                    continue;
+                }
+                const keyword = longhandValue.trim().toLowerCase();
+                if (keyword === "revert" || keyword === "revert-layer") {
+                    // eslint-disable-next-line functional/immutable-data
+                    reverted.set(property, keyword === "revert" ? Origin.UserAgent : origin - 1);
+                } else {
+                    // eslint-disable-next-line functional/immutable-data
+                    values.set(property, [...(values.get(property) ?? []), longhandValue]);
+                }
             }
+        }
+        // One that is left without a value is as if it were given none
+        for (const property of reverted.keys()) {
+            // eslint-disable-next-line functional/immutable-data
+            values.set(property, [...(values.get(property) ?? []), "unset"]);
         }
         return { values, customProperties };
     };

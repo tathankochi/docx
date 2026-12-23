@@ -453,6 +453,18 @@ describe("htmlToContent: blocks", () => {
             );
         });
 
+        it("doesn't use @supports not, which is for browsers without a feature", () => {
+            const css = "p { color: green } @supports not (display: grid) { p { color: red } }";
+            expect(html(`<style>${css}</style><p>a</p>`)).toBe(paragraphs(new Paragraph({ children: [text("a", { color: "008000" })] })));
+        });
+
+        it("gives an element a browser's own style where the CSS reverts it", () => {
+            const css = "p { display: inline } b { font-weight: normal } .text p { display: revert } .text b { font-weight: revert }";
+            expect(html(`<style>${css}</style><div class="text"><p>a</p><p><b>b</b></p></div>`)).toBe(
+                paragraphs(paragraph("a"), new Paragraph({ children: [text("b", { bold: true })] })),
+            );
+        });
+
         it("uses a <style> for print, and not one for the screen", () => {
             expect(html('<style media="screen">p { color: red }</style><style media="print">p { color: blue }</style><p>a</p>')).toBe(
                 paragraphs(new Paragraph({ children: [text("a", { color: "0000FF" })] })),

@@ -153,14 +153,15 @@ export const isForPrint = (media: string): boolean =>
         return words[0] === "print" || (words.length === 1 && words[0] === "all");
     });
 
-// The rules in these at-rules' blocks are used: @media's when it is for print (see isForPrint), and @supports' and
-// @layer's, as the features docx/html reads are supported, and layers only change the order of the rules
+// The rules in these at-rules' blocks are used: @media's when it is for print (see isForPrint), @supports' unless it is
+// for a browser without a feature, as those docx/html reads are supported, and @layer's, as layers only change the order
+// of the rules
 const GROUPING_RULES: ReadonlySet<string> = new Set(["media", "supports", "layer"]);
 
 /**
  * Reads the style rules of a style sheet, in order, with those in `@media` blocks for print, and in `@supports` and
- * `@layer` blocks. Other at-rules, such as `@import`, `@font-face` and `@page`, are left out, as are rules whose
- * selectors are empty and the HTML comment marks a style sheet in a `<style>` can have.
+ * `@layer` blocks, but not in `@supports not` blocks. Other at-rules, such as `@import`, `@font-face` and `@page`, are
+ * left out, as are rules whose selectors are empty and the HTML comment marks a style sheet in a `<style>` can have.
  */
 export const parseStyleSheet = (css: string): readonly StyleRule[] => rulesOf(withoutComments(css));
 
@@ -182,8 +183,13 @@ const rulesOf = (css: string): readonly StyleRule[] => {
 
         const atRule = /^@([a-z-]+)\s*([^]*)$/i.exec(prelude);
         if (atRule) {
-            const [, name, condition] = atRule;
-            if (GROUPING_RULES.has(name.toLowerCase()) && (name.toLowerCase() !== "media" || isForPrint(condition))) {
+            const [, atName, condition] = atRule;
+            const name = atName.toLowerCase();
+            if (
+                GROUPING_RULES.has(name) &&
+                (name !== "media" || isForPrint(condition)) &&
+                (name !== "supports" || !/^not\s/i.test(condition))
+            ) {
                 // eslint-disable-next-line functional/immutable-data
                 rules.push(...rulesOf(block));
             }

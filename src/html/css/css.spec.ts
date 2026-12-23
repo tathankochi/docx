@@ -308,6 +308,9 @@ describe("CSS", () => {
                 ["text-decoration-style", "wavy"],
                 ["text-decoration-color", "red"],
             ]);
+            // Its thickness is left out, wherever it is
+            expect(expandShorthand("text-decoration", "underline 2px red")?.[2]).toEqual(["text-decoration-color", "red"]);
+            expect(expandShorthand("text-decoration", "underline from-font")?.[2]).toEqual(["text-decoration-color", "currentcolor"]);
             expect(expandShorthand("text-decoration", "none")).toEqual([
                 ["text-decoration-line", "none"],
                 ["text-decoration-style", "solid"],
@@ -356,6 +359,24 @@ describe("CSS", () => {
                 ":where(#a) { color: a } p { color: b } :is(.c, #a) { color: c } :not(.d) { color: d }",
             ]);
             expect(cascade(element("a"), new Map()).values.get("color")).toEqual(["c", "d", "b", "a", "gray"]);
+        });
+
+        it("gives a property that is revert a browser's own value, or none, whatever the style sheets give it", () => {
+            const { element, cascade } = cascadeOf('<p id="a" align="center" style="color: revert; margin: revert">x</p>', [
+                "p { color: green !important; color: REVERT !important; text-align: revert }",
+            ]);
+            const { values } = cascade(element("a"), new Map());
+            expect(values.get("color")).toEqual(["gray", "unset"]);
+            expect(values.get("margin-top")).toEqual(["unset"]);
+            expect(values.get("text-align")).toEqual(["unset"]);
+        });
+
+        it("gives a property that is revert-layer its value without the style sheets, or without the style attribute", () => {
+            const { element, cascade } = cascadeOf('<p id="a" style="color: red; color: revert-layer">x</p><p id="b">y</p>', [
+                "#a { color: green } #b { color: blue; color: revert-layer }",
+            ]);
+            expect(cascade(element("a"), new Map()).values.get("color")).toEqual(["green", "gray", "unset"]);
+            expect(cascade(element("b"), new Map()).values.get("color")).toEqual(["gray", "unset"]);
         });
 
         it("works out custom properties, with those it inherits, and var() in their values", () => {
