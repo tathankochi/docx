@@ -275,6 +275,19 @@ describe("CSS", () => {
             expect(expandShorthand("border-inline-end", "1px solid")?.[0]).toEqual(["border-right-width", "1px"]);
             expect(expandShorthand("border-block-start", "1px solid")?.[0]).toEqual(["border-top-width", "1px"]);
             expect(expandShorthand("border-block-end", "1px solid")?.[0]).toEqual(["border-bottom-width", "1px"]);
+            expect(expandShorthand("border-inline", "1px solid")?.map(([property]) => property)).toEqual([
+                "border-left-width",
+                "border-left-style",
+                "border-left-color",
+                "border-right-width",
+                "border-right-style",
+                "border-right-color",
+            ]);
+            expect(expandShorthand("border-block", "2px dashed red")?.slice(3)).toEqual([
+                ["border-bottom-width", "2px"],
+                ["border-bottom-style", "dashed"],
+                ["border-bottom-color", "red"],
+            ]);
             expect(expandShorthand("border-color", "red blue")).toEqual([
                 ["border-top-color", "red"],
                 ["border-right-color", "blue"],

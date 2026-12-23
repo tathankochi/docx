@@ -197,6 +197,10 @@ export const expandShorthand = (property: string, value: string): readonly Prope
         case "border-bottom":
         case "border-left":
             return border([property.slice("border-".length)], value);
+        case "border-inline":
+            return border(["left", "right"], value);
+        case "border-block":
+            return border(["top", "bottom"], value);
         case "border-inline-start":
             return border(["left"], value);
         case "border-inline-end":
